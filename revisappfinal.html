@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>RevisApp</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:linear-gradient(135deg,#0b1220,#1e293b);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+
+.phone{
+  width:360px;
+  height:720px;
+  background:rgba(255,255,255,0.08);
+  backdrop-filter: blur(10px);
+  border-radius:30px;
+  overflow:hidden;
+  color:white;
+}
+
+header{
+  padding:14px;
+  text-align:center;
+  font-weight:bold;
+  background:rgba(255,255,255,0.08);
+}
+
+.screen{display:none;padding:15px;}
+.active{display:block;}
+
+button{
+  width:100%;
+  padding:12px;
+  margin:6px 0;
+  border:none;
+  border-radius:12px;
+  background:#3b82f6;
+  color:white;
+  font-weight:bold;
+}
+
+.back{background:#111827;}
+
+.card{
+  background:rgba(255,255,255,0.08);
+  padding:14px;
+  border-radius:14px;
+  margin-bottom:10px;
+}
+
+/* LOGIN MODERNO */
+.logo{
+  width:70px;
+  height:70px;
+  margin:0 auto 10px;
+  border-radius:18px;
+  background:linear-gradient(135deg,#3b82f6,#22c55e);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:26px;
+  font-weight:bold;
+  color:white;
+  box-shadow:0 6px 15px rgba(0,0,0,0.3);
+}
+
+input{
+  width:100%;
+  padding:12px;
+  margin:6px 0;
+  border-radius:10px;
+  border:none;
+  outline:none;
+  background:rgba(255,255,255,0.15);
+  color:white;
+}
+
+input::placeholder{
+  color:rgba(255,255,255,0.6);
+}
+
+h3{
+  margin-bottom:10px;
+}
+
+/* MAPA */
+.levels{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:8px;
+  margin-top:10px;
+}
+
+.level{
+  background:rgba(255,255,255,0.15);
+  padding:10px;
+  border-radius:10px;
+  text-align:center;
+}
+
+.done{background:#22c55e;}
+.locked{opacity:0.3;}
+
+/* FRIENDS */
+.friend{
+  background:rgba(255,255,255,0.12);
+  padding:10px;
+  border-radius:10px;
+  margin:5px 0;
+}
+
+.me{
+  border:2px solid #22c55e;
+}
+
+.rankbox{
+  background:rgba(0,0,0,0.3);
+  padding:10px;
+  border-radius:10px;
+  margin-top:10px;
+}
+
+.feedback{
+  margin-top:10px;
+  padding:10px;
+  border-radius:10px;
+  background:rgba(0,0,0,0.3);
+}
+</style>
+</head>
+
+<body>
+
+<div class="phone">
+
+<header>🚀 RevisApp V16 Integrated</header>
+
+<!-- LOGIN -->
+<div id="login" class="screen active">
+  <div class="card" style="text-align:center;">
+
+    <div class="logo">RA</div>
+
+    <h3>RevisApp</h3>
+    <p style="opacity:0.7;margin-top:-5px;">Bem-vindo de volta</p>
+
+    <input id="user" placeholder="Usuário">
+    <input id="pass" type="password" placeholder="Senha">
+
+    <button onclick="login()">Entrar</button>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="home" class="screen">
+  <button class="back" onclick="show('login')">Sair</button>
+
+  <div class="card">
+    <h3>📚 Menu Principal</h3>
+
+    <button onclick="openSubject('mat')">Matemática</button>
+    <button onclick="openSubject('port')">Português</button>
+    <button onclick="openSubject('hist')">História</button>
+    <button onclick="openSubject('geo')">Geografia</button>
+
+    <button onclick="show('friends')">👥 Amigos & Ranking</button>
+
+    <div class="rankbox" id="rankbox"></div>
+  </div>
+</div>
+
+<!-- MAPA -->
+<div id="map" class="screen">
+  <button class="back" onclick="show('home')">⬅ Menu</button>
+
+  <div class="card">
+    <h3 id="title"></h3>
+    <div class="levels" id="levels"></div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="screen">
+  <button class="back" onclick="show('map')">⬅ Voltar</button>
+
+  <div class="card">
+    <h3 id="q"></h3>
+    <div id="opts"></div>
+    <div id="fb" class="feedback"></div>
+  </div>
+</div>
+
+<!-- FRIENDS -->
+<div id="friends" class="screen">
+  <button class="back" onclick="show('home')">⬅ Menu</button>
+
+  <div class="card">
+    <h3>🏆 Ranking de Amigos</h3>
+    <div id="list"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+
+/* LOGIN */
+function login(){
+  const u=document.getElementById("user").value;
+  const p=document.getElementById("pass").value;
+
+  if(u==="aluno" && p==="1234"){
+    show("home");
+    updateRankBox();
+  } else {
+    alert("Login inválido!");
+  }
+}
+
+/* NAV */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+
+  if(id==="friends") renderFriends();
+}
+
+/* XP */
+let xp = parseInt(localStorage.getItem("xp")||"0");
+let streak=0;
+
+/* SUBJECTS */
+const subjects={
+  mat:"Matemática",
+  port:"Português",
+  hist:"História",
+  geo:"Geografia"
+};
+
+/* QUESTIONS */
+const questions = {
+mat:[
+{q:"Se há 3 caixas e cada uma contém 12 unidades, qual é o total de unidades?",a:["36","24","48"],c:0,e:"3×12=36"},
+{q:"Qual é o resultado da divisão de 45 por 5?",a:["9","8","7"],c:0,e:"Divisão"},
+{q:"Quanto é 8 multiplicado por 7?",a:["56","54","58"],c:0,e:"Multiplicação"},
+{q:"Qual é o resultado da subtração 100 menos 37?",a:["63","67","73"],c:0,e:"Subtração"},
+{q:"Qual é a metade de 90?",a:["45","40","50"],c:0,e:"Divisão"},
+{q:"Qual é o resultado de 12 vezes 12?",a:["144","124","154"],c:0,e:"Tabuada"},
+{q:"Quanto é 7 multiplicado por 9?",a:["63","56","72"],c:0,e:"Multiplicação"},
+{q:"Qual é o resultado de 144 dividido por 12?",a:["12","10","14"],c:0,e:"Divisão"},
+{q:"Resolva a expressão 5×6 + 2 seguindo a ordem das operações.",a:["32","30","28"],c:0,e:"Ordem"},
+{q:"Qual é o resultado de 20 menos 9?",a:["11","10","12"],c:0,e:"Subtração"}
+],
+
+port:[
+{q:"Qual das frases abaixo apresenta o verbo corretamente conjugado?",a:["Eu fui ao mercado","Eu ir mercado","Eu indo mercado"],c:0,e:"Verbo indica ação corretamente"},
+{q:"Qual das palavras abaixo é um substantivo abstrato?",a:["Amor","Mesa","Carro"],c:0,e:"Sentimento/ideia"},
+{q:"Qual das palavras abaixo é um adjetivo?",a:["Bonito","Correr","Casa"],c:0,e:"Qualidade"},
+{q:"Qual é o plural correto da palavra cidadão?",a:["Cidadãos","Cidadaes","Cidadãoss"],c:0,e:"Forma correta"},
+{q:"Qual é o antônimo da palavra feliz?",a:["Triste","Contente","Alegre"],c:0,e:"Contrário"},
+{q:"Qual das opções apresenta um verbo no infinitivo?",a:["Cantar","Cantou","Cantando"],c:0,e:"Forma base"},
+{q:"Qual frase está escrita corretamente?",a:["Ela estudou","Ela estudar","Ela estudando"],c:0,e:"Concordância"},
+{q:"Qual alternativa apresenta um artigo definido?",a:["O","Um","Algum"],c:0,e:"O/A"},
+{q:"Qual é o sinônimo da palavra bonito?",a:["Lindo","Feio","Ruim"],c:0,e:"Mesmo sentido"},
+{q:"Qual sinal de pontuação indica final de frase declarativa?",a:[".","?","!"],c:0,e:"Finalização"}
+],
+
+hist:[
+{q:"Em que ano ocorreu o descobrimento do Brasil?",a:["1500","1600","1400"],c:0,e:"Pedro Álvares Cabral"},
+{q:"Em que ano foi proclamada a independência do Brasil?",a:["1822","1500","1888"],c:0,e:"Dom Pedro I"},
+{q:"Em que ano foi assinada a Lei Áurea, que aboliu a escravidão?",a:["1888","1822","1900"],c:0,e:"Lei Áurea"},
+{q:"Em que ano foi proclamada a República no Brasil?",a:["1889","1822","1500"],c:0,e:"Fim do Império"},
+{q:"Durante a colonização, o Brasil foi colônia de qual país?",a:["Portugal","França","Espanha"],c:0,e:"Colonização"},
+{q:"Quem foi o primeiro imperador do Brasil?",a:["Dom Pedro I","Dom Pedro II","Napoleão"],c:0,e:"Império"},
+{q:"Em que década ocorreu o governo de Getúlio Vargas?",a:["1930","1500","1822"],c:0,e:"Governo"},
+{q:"Qual foi a capital do Brasil durante o período imperial?",a:["Rio de Janeiro","SP","BH"],c:0,e:"Capital"},
+{q:"O Brasil atualmente é uma:",a:["República","Império","Colônia"],c:0,e:"Sistema atual"},
+{q:"Em que ano ocorreu a chegada dos portugueses ao Brasil?",a:["1500","1600","1700"],c:0,e:"Chegada portuguesa"}
+],
+
+geo:[
+{q:"Qual é a capital do Brasil?",a:["Brasília","Rio de Janeiro","São Paulo"],c:0,e:"Capital federal"},
+{q:"Qual é o maior continente do mundo?",a:["Ásia","África","Europa"],c:0,e:"Extensão territorial"},
+{q:"Qual oceano banha a costa brasileira?",a:["Atlântico","Pacífico","Índico"],c:0,e:"Localização"},
+{q:"Em qual continente o Brasil está localizado?",a:["América do Sul","Europa","Ásia"],c:0,e:"Continente"},
+{q:"O que a linha do Equador faz no planeta Terra?",a:["Divide o planeta ao meio","é um Rio","é uma Montanha"],c:0,e:"Hemisférios"},
+{q:"Qual é o clima predominante no Nordeste do Brasil?",a:["Tropical","Polar","Frio"],c:0,e:"Clima quente"},
+{q:"Qual é o principal bioma brasileiro?",a:["Amazônia","Taiga","Tundra"],c:0,e:"Vegetação"},
+{q:"Qual destes é um estado brasileiro?",a:["Pernambuco","Texas","Paris"],c:0,e:"UF"},
+{q:"O relevo é formado por:",a:["Montanhas","Som","Luz"],c:0,e:"Forma da Terra"},
+{q:"Qual planeta é conhecido como planeta azul?",a:["Terra","Marte","Vênus"],c:0,e:"Sistema solar"}
+]
+};
+/* MAP */
+let subject="";
+let index=0;
+
+function openSubject(s){
+  subject=s;
+  index=0;
+  renderMap();
+  show("map");
+}
+
+function renderMap(){
+  document.getElementById("title").innerText=subjects[subject];
+
+  const div=document.getElementById("levels");
+  div.innerHTML="";
+
+  questions[subject].forEach((_,i)=>{
+    const d=document.createElement("div");
+    d.className="level";
+
+    if(i<index) d.classList.add("done");
+    if(i>index) d.style.opacity="0.3";
+
+    d.innerText=i+1;
+
+    if(i<=index){
+      d.onclick=()=>openQuiz(i);
+    }
+
+    div.appendChild(d);
+  });
+}
+
+/* QUIZ */
+function shuffle(arr){
+  return [...arr].sort(()=>Math.random()-0.5);
+}
+
+function openQuiz(i){
+  show("quiz");
+
+  const q=questions[subject][i];
+  document.getElementById("q").innerText=q.q;
+
+  const div=document.getElementById("opts");
+  div.innerHTML="";
+  document.getElementById("fb").innerHTML="";
+
+  let options = shuffle(q.a.map((t,idx)=>({t,idx})));
+
+  options.forEach(o=>{
+    const b=document.createElement("button");
+    b.innerText=o.t;
+    b.onclick=()=>check(o.idx,i);
+    div.appendChild(b);
+  });
+}
+
+/* CHECK */
+function check(opt,qIndex){
+  const q=questions[subject][qIndex];
+  const fb=document.getElementById("fb");
+
+  if(opt===q.c){
+    fb.innerHTML="✔ Correto! +10 XP";
+    xp+=10;
+    streak++;
+
+    if(streak>=3){
+      fb.innerHTML+="<br>🔥 bônus streak!";
+      xp+=10;
+    }
+
+    if(qIndex===index) index++;
+
+    localStorage.setItem("xp",xp);
+
+    updateRankBox();
+
+    setTimeout(()=>{
+      if(index>=questions[subject].length){
+        fb.innerHTML+="<br><br>🏁 Concluído!";
+        return;
+      }
+      openQuiz(index);
+    },900);
+
+  } else {
+    fb.innerHTML="❌ Errado!";
+    streak=0;
+  }
+}
+
+/* RANKING */
+let friends=[
+  {name:"Ana",xp:120},
+  {name:"Bruno",xp:80},
+  {name:"Carla",xp:150},
+  {name:"Diego",xp:40}
+];
+
+function renderFriends(){
+  let all=[...friends,{name:"Você",xp}];
+  all.sort((a,b)=>b.xp-a.xp);
+
+  const div=document.getElementById("list");
+  div.innerHTML="";
+
+  all.forEach((f,i)=>{
+    const el=document.createElement("div");
+    el.className="friend";
+
+    if(f.name==="Você") el.classList.add("me");
+
+    let medal="";
+    if(i===0) medal="🥇";
+    if(i===1) medal="🥈";
+    if(i===2) medal="🥉";
+
+    el.innerHTML=`${medal} <b>${f.name}</b> - ${f.xp} XP`;
+    div.appendChild(el);
+  });
+}
+
+/* HOME RANK */
+function updateRankBox(){
+  document.getElementById("rankbox").innerHTML=
+  `🏆 XP: ${xp}<br>🔥 Streak: ${streak}`;
+}
+
+</script>
+
+</body>
+</html>
